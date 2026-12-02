@@ -7,6 +7,7 @@
 - 여러 실행 환경에서 실제로 공유할 Rust 코드가 생기면 `crates/`로 추출하고 Cargo workspace에 등록한다.
 - 문서는 `docs/`에 영문 파일명·한국어 내용으로 작성한다. 다이어그램은 Mermaid만 사용한다.
 - 기본 검증: `pnpm check-types`, `pnpm build`, `cargo fmt --all -- --check`, `cargo check --workspace --all-targets`.
+- Cargo 명령은 `cargo gc`로 실행한다: `cargo gc build`, `cargo gc test`, `cargo gc clippy` 등. 사용하지 않는 빌드 산출물을 정리해 `target/` 증가를 막는다.
 - 잠금 파일 `pnpm-lock.yaml`, `Cargo.lock`을 함께 관리한다.
 - Rust 앱 명령을 추가할 때 `invoke_handler`, `src-tauri/build.rs`의 `AppManifest::commands`, main capability의 허용 permission을 함께 등록한다. 외부 사이트 child WebView에 앱 명령 권한을 부여하지 않는다.
 
