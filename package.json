@@ -11,13 +11,13 @@
     "dev": "turbo run dev --filter=@box/desktop",
     "build": "turbo run build",
     "check-types": "turbo run check-types",
-    "check:rust": "cargo check --workspace --all-targets",
-    "fmt:rust": "cargo fmt --all -- --check",
+    "check:rust": "cargo gc check --workspace --all-targets",
+    "fmt:rust": "cargo gc fmt --all -- --check",
     "tauri": "pnpm --filter @box/desktop tauri",
     "tauri:dev": "pnpm --filter @box/desktop tauri:dev",
     "tauri:build": "pnpm --filter @box/desktop tauri:build",
     "test": "turbo run test",
-    "test:rust": "cargo test --workspace",
+    "test:rust": "cargo gc test --workspace",
     "test:document-mcp": "node scripts/test-document-mcp.mjs"
   },
   "devDependencies": {
