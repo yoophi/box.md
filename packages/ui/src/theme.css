@@ -1,34 +1,36 @@
-@import "tailwindcss";
+@import "@yoophi/ui/globals.css";
+
+@source ".";
+@source "../../editor/src";
 @source "../../../vendor/agentic-workspace/packages/ui/src/components/collapsible-resizable-panels.tsx";
 @source "../../../vendor/agentic-workspace/packages/ui/src/components/resizable.tsx";
-@theme {
-  --color-background: #f7f5ec;
-  --color-foreground: #223a34;
-  --color-muted-foreground: #767c6f;
-  --color-border: #d8d8cb;
-  --color-ring: #9b7b37;
-}
-
 :root {
-  font-family: "Avenir Next", "Apple SD Gothic Neo", sans-serif;
-  color: #223a34;
-  background: #f4f1e9;
+  --background: #f4f1e9;
+  --foreground: #223a34;
+  --card: #fdfcf8;
+  --card-foreground: var(--foreground);
+  --primary: #244f42;
+  --primary-foreground: #f8f6ee;
+  --secondary: #e5ebe2;
+  --secondary-foreground: var(--foreground);
+  --muted: #eae8de;
+  --muted-foreground: #545f54;
+  --border: #d8d8cb;
+  --input: #7f8575;
+  --ring: #825e24;
+  --sidebar: #eeece3;
+  --radius: 0.4375rem;
+  --destructive: #963b31;
+  --success: #285d42;
+  --warning: #78561d;
+  --selection: #dce9de;
+  --app-font: "Geist Variable", "Apple SD Gothic Neo", system-ui, sans-serif;
+  font-family: var(--app-font);
+  color: var(--foreground);
+  background: var(--background);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
 }
 * { box-sizing: border-box; }
 body { margin: 0; min-width: 360px; }
-button { font: inherit; }
-.box-button {
-  padding: 12px 20px;
-  border: 1px solid #244f42;
-  border-radius: 6px;
-  color: #f8f6ee;
-  background: #244f42;
-  cursor: pointer;
-  transition: background 160ms ease;
-}
-.box-button:hover { background: #193a30; }
-.box-button:focus-visible { outline: 3px solid #b59754; outline-offset: 3px; }
-.box-button:disabled { cursor: wait; opacity: .6; }

@@ -9,7 +9,7 @@ import { DocumentConnections } from "@/features/document-connections";
 import { SiteBrowser, siteScrapContent, useSiteBrowser } from "@/features/site-browser";
 import { useEffect, useRef, useState } from "react";
 import { DocumentHistory } from "@/features/document-history";
-import { Button, CollapsibleResizablePanels, type CollapsibleResizablePanelsHandle } from "@box/ui";
+import { Button, CollapsibleResizablePanels, Input, type CollapsibleResizablePanelsHandle } from "@box/ui";
 import { documentName } from "@/entities/document";
 import { MarkdownEditor } from "@/features/edit-document";
 import { useDocumentWorkspace } from "@/features/manage-document";
@@ -70,13 +70,14 @@ export function HomePage() {
           <span className="workspace-picker-name">{folder ? `▱ ${workspaceName(folder.path)}` : "작업 디렉터리 선택"}</span>
           <span>{folder ? "변경" : "＋"}</span>
         </button>
-        <button
-          className="new-document"
+        <Button
+          variant="outline"
+          className="new-document justify-start border-input"
           disabled={busy}
           onClick={() => requestDocument("new")}
         >
           ＋ 새 문서
-        </button>
+        </Button>
         <button
           className="sidebar-action"
           disabled={busy || !isDesktop()}
@@ -92,7 +93,20 @@ export function HomePage() {
           event.preventDefault();
           try { requestDocument({ type: "permalink", path: permalinkFromLink(linkToOpen) }); setLinkError(null); }
           catch { setLinkError("유효한 box.md 문서 링크를 입력해주세요."); }
-        }}><label>고정 링크로 열기<input aria-label="열 문서 링크" value={linkToOpen} onChange={(event) => setLinkToOpen(event.target.value)} placeholder="boxmd://document?…" /></label><button disabled={busy || !folder || !isDesktop()}>열기</button>{linkError && <p role="alert">{linkError}</p>}</form>
+        }}>
+          <label>
+            고정 링크로 열기
+            <Input
+              aria-label="열 문서 링크"
+              className="mt-1.5 h-7 text-xs"
+              value={linkToOpen}
+              onChange={(event) => setLinkToOpen(event.target.value)}
+              placeholder="boxmd://document?…"
+            />
+          </label>
+          <Button variant="secondary" size="sm" type="submit" disabled={busy || !folder || !isDesktop()}>열기</Button>
+          {linkError && <p role="alert">{linkError}</p>}
+        </form>
         <section
           className="sidebar-section document-list-section"
           aria-label="작업 디렉터리 문서"
@@ -207,24 +221,26 @@ export function HomePage() {
             </span>
           </div>
           <div className="file-actions">
-            <button className="plain-button" disabled={busy} aria-pressed={reading} onClick={() => workspace.request(reading ? "edit" : "read")}>{reading ? "편집 모드로 전환" : "읽기 모드로 전환"}</button>
-            <button className="plain-button" disabled={busy || !document.path || !isDesktop()} onClick={() => setShowHistory(!showHistory)}>히스토리</button>
+            <Button variant="ghost" size="sm" disabled={busy} aria-pressed={reading} onClick={() => workspace.request(reading ? "edit" : "read")}>{reading ? "편집 모드로 전환" : "읽기 모드로 전환"}</Button>
+            <Button variant="ghost" size="sm" disabled={busy || !document.path || !isDesktop()} onClick={() => setShowHistory(!showHistory)}>히스토리</Button>
             {document.path && (
-              <button
-                className="plain-button"
+              <Button
+                variant="ghost"
+                size="sm"
                 disabled={busy}
                 onClick={() => workspace.request("reload")}
               >
                 다시 불러오기
-              </button>
+              </Button>
             )}
-            <button
-              className="plain-button"
+            <Button
+              variant="ghost"
+              size="sm"
               disabled={busy || !document.path || !folder || !isDesktop()}
               onClick={() => void workspace.duplicateDocument()}
             >
               복제 <kbd>⇧⌘S</kbd>
-            </button>
+            </Button>
             <Button
               disabled={busy || reading || !isDesktop()}
               onClick={() => void workspace.saveDocument()}
