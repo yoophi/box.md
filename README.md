@@ -9,6 +9,7 @@ AW의 구조를 참고한 **pnpm 모노레포 + Tauri 2 데스크톱 앱**이다
 Node.js 22.12 이상, pnpm 9.15.5, Rust stable 및 [Tauri OS별 개발 도구](https://v2.tauri.app/start/prerequisites/)가 필요하다. Cargo 빌드 산출물 정리를 위해 [cargo-gc](https://github.com/leostera/cargo-gc)를 설치한다(`brew tap leostera/cargo-gc https://github.com/leostera/cargo-gc && brew install leostera/cargo-gc/cargo-gc` 또는 `cargo install cargo-gc --locked`). Cargo 명령은 `cargo gc build`, `cargo gc test`처럼 실행한다.
 
 ```sh
+git submodule update --init
 pnpm install
 pnpm tauri:dev
 ```
