@@ -118,16 +118,18 @@ export function AgentChatSheet({
       });
   }, [workspace, session?.agentId, agentSession]);
   const earlier = workspace ? documentSession(storage, workspace) : null;
-  // Only offered until the earlier conversation is open again in this run of the app.
+  // Offered while the earlier conversation is not open: before it is resumed, and again once its session ended.
   const resumable =
     earlier?.agent === agentId &&
-    !sessions.some((item) =>
-      item.events.some(
-        ({ event }) =>
-          event.type === "lifecycle" &&
-          event.status === "sessionCreated" &&
-          event.message === earlier.session,
-      ),
+    !sessions.some(
+      (item) =>
+        !["closed", "failed", "lost"].includes(item.status) &&
+        item.events.some(
+          ({ event }) =>
+            event.type === "lifecycle" &&
+            event.status === "sessionCreated" &&
+            event.message === earlier.session,
+        ),
     );
   const sessionOptions = () => ({
     agentId,

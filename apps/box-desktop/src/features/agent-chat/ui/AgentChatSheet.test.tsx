@@ -66,6 +66,9 @@ it("shows the account and plan usage, and offers the folder's earlier conversati
   const resumed = { ...readySession(), events: [{ sequence: 1, event: { type: "lifecycle", status: "sessionCreated", message: "acp-1" } }] };
   rerender(<AgentChatSheet model={{ ...chat, snapshot: { ...chat.snapshot!, sessions: [resumed] } } as AgentChatModel} open workspace="/work" blocked={false} onHide={() => {}} />);
   expect(screen.queryByRole("button", { name: "이전 대화 이어가기" })).toBeNull();
+  // ending that session offers it again, so another model can continue the conversation
+  rerender(<AgentChatSheet model={{ ...chat, snapshot: { ...chat.snapshot!, sessions: [{ ...resumed, status: "closed" }] } } as AgentChatModel} open workspace="/work" blocked={false} onHide={() => {}} />);
+  expect(screen.getByRole("button", { name: "이전 대화 이어가기" })).toBeTruthy();
   localStorage.clear();
 });
 function model(): AgentChatModel {
