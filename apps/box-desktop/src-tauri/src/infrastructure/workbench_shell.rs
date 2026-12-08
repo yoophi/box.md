@@ -59,10 +59,12 @@ impl WorkbenchShell {
         }
         Ok(result)
     }
+    /// Also closes the window's bench, which ends its chat sessions: one left running keeps its conversation
+    /// locked, and the next launch could not continue it.
     pub fn retire(&self) {
         if !self.retired.swap(true, Ordering::SeqCst) {
             self.connection
-                .retire_windows_for_exit(vec![("main".into(), self.incarnation.clone())]);
+                .retire_window_detached("main".into(), self.incarnation.clone(), true);
         }
     }
     pub async fn shutdown(&self) {
