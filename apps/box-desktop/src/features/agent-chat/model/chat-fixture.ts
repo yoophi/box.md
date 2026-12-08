@@ -54,6 +54,16 @@ export function chatFixture() {
       output: undefined,
       revision: undefined,
     })),
+    closeWorkspace: vi.fn<AgentChatClient["closeWorkspace"]>(async () => ({
+      kind: "ok",
+      output: undefined,
+      revision: undefined,
+    })),
+    getAgentUsage: vi.fn<AgentChatClient["getAgentUsage"]>(async () => ({
+      kind: "ok",
+      output: [],
+      revision: undefined,
+    })),
     subscribe: vi.fn<AgentChatClient["subscribe"]>((listener) => {
       listeners.add(listener);
       return () => {
