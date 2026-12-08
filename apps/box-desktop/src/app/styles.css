@@ -822,7 +822,7 @@ kbd {
 .agent-chat-actions { display:flex; flex-wrap:wrap; gap:8px; }
 .agent-chat-mention { display:inline-flex; align-items:center; gap:4px; max-width:100%; margin:0 0 6px; padding:2px 8px; border-radius:5px; background:#e3e7d8; color:#223a34; font-size:12px; font-weight:600; overflow-wrap:anywhere; }
 .agent-chat-message .agent-chat-mention { display:flex; width:fit-content; }
-.agent-chat-composer .agent-chat-mention button { border:0; background:transparent; padding:0 2px; color:inherit; font:inherit; cursor:pointer; }
+.agent-chat-composer .agent-chat-mention button:not(.box-button) { border:0; background:transparent; padding:0 2px; color:inherit; font:inherit; cursor:pointer; }
 .agent-chat-error { color:#9b4837; background:#f0e8dc; padding:10px 14px; font-size:12px; margin:0 22px 12px; overflow-wrap:anywhere; }
 .agent-chat-connection { display:flex; align-items:center; justify-content:space-between; margin:0 22px 14px; font-size:12px; }
 .agent-chat-connection button,.agent-chat-permission button,.agent-chat-composer button:not(.box-button) { border:1px solid #c9ccbd; background:#fdfcf8; border-radius:5px; padding:7px 10px; color:#223a34; font:inherit; }
