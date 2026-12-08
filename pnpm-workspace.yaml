@@ -3,4 +3,5 @@ packages:
   - "packages/*"
   - "vendor/agentic-workspace/packages/workbench-client"
   - "vendor/agentic-workspace/packages/workbench-agent-client"
+  - "vendor/agentic-workspace/packages/workbench-agent-chat"
   - "vendor/agentic-workspace/packages/ui"

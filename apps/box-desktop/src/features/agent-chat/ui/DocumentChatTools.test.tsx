@@ -8,6 +8,7 @@ function model(): AgentChatModel {
   return {
     snapshot: null,
     agents: [],
+    limits: [],
     busy: false,
     error: null,
     reconnect: vi.fn(async () => null),

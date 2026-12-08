@@ -30,6 +30,7 @@
     "@tauri-apps/plugin-dialog": "^2.7.1",
     "@tiptap/pm": "3.31.4",
     "@tiptap/react": "3.31.4",
+    "@yoophi/workbench-agent-chat": "workspace:*",
     "@yoophi/workbench-agent-client": "workspace:*",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"

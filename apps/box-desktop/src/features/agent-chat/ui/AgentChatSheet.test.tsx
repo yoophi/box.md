@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import type { AgentChatModel } from "../model/use-agent-chat";
 import { readySession } from "../model/chat-fixture";
@@ -34,6 +34,40 @@ it("creates Codex sessions with a supported model instead of inheriting the glob
     agentId: "claude-code", permissionMode: "default", modelId: undefined,
   });
 });
+it("attaches the open document to a message until the user removes it", async () => {
+  const chat = model();
+  const view = (document: { kind: string; id: string; title: string } | null) => (
+    <AgentChatSheet model={chat} open workspace="/work" blocked={false} onHide={() => {}} document={document} />
+  );
+  const { rerender } = render(view({ kind: "document", id: "notes/plan.md", title: "plan.md" }));
+  const input = screen.getByRole("textbox", { name: "채팅 메시지" });
+  fireEvent.change(input, { target: { value: "요약해줘" } });
+  fireEvent.submit(input.closest("form")!);
+  await waitFor(() => expect(chat.send).toHaveBeenLastCalledWith("session-one", '@document#notes/plan.md "plan.md"\n\n요약해줘'));
+  fireEvent.click(screen.getByRole("button", { name: "문서 첨부 빼기" }));
+  fireEvent.change(input, { target: { value: "다시" } });
+  fireEvent.submit(input.closest("form")!);
+  await waitFor(() => expect(chat.send).toHaveBeenLastCalledWith("session-one", "다시"));
+  // another document is attached again
+  rerender(view({ kind: "document", id: "b.md", title: "b.md" }));
+  expect(screen.getByRole("button", { name: "문서 첨부 빼기" })).toBeTruthy();
+});
+it("shows the account and plan usage, and offers the folder's earlier conversation once", () => {
+  localStorage.setItem("box.md.agent-sessions", JSON.stringify({ "/work": { agent: "codex", session: "acp-1" } }));
+  const chat = { ...model(), limits: [{ agentId: "codex", available: true, account: { email: "me@example.com", plan: "pro" }, windows: [{ label: "weekly", usedPercent: 31.6 }] }] } as AgentChatModel;
+  const { rerender } = render(<AgentChatSheet model={chat} open workspace="/work" blocked={false} onHide={() => {}} />);
+  expect(screen.getByLabelText("계정과 사용량").textContent).toBe("me@example.com · pro · weekly 32% 사용");
+  fireEvent.click(screen.getByRole("button", { name: "이전 대화 이어가기" }));
+  expect(chat.createSession).toHaveBeenLastCalledWith({
+    agentId: "codex", permissionMode: "default", modelId: undefined,
+    resumeSessionId: "acp-1", resumePolicy: "resumeIfAvailable",
+  });
+  // once that conversation is open, the session reports the same ID and the offer goes away
+  const resumed = { ...readySession(), events: [{ sequence: 1, event: { type: "lifecycle", status: "sessionCreated", message: "acp-1" } }] };
+  rerender(<AgentChatSheet model={{ ...chat, snapshot: { ...chat.snapshot!, sessions: [resumed] } } as AgentChatModel} open workspace="/work" blocked={false} onHide={() => {}} />);
+  expect(screen.queryByRole("button", { name: "이전 대화 이어가기" })).toBeNull();
+  localStorage.clear();
+});
 function model(): AgentChatModel {
   return {
     snapshot: {
@@ -42,6 +76,7 @@ function model(): AgentChatModel {
       sessions: [readySession()],
     },
     agents: [{ id: "codex", label: "Codex", command: "codex-acp" }],
+    limits: [],
     busy: false,
     error: null,
     reconnect: vi.fn(async () => null),

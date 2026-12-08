@@ -1,6 +1,25 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@box/ui";
+import {
+  bindDocumentSession,
+  documentSession,
+  readMessage,
+  withMentions,
+  type Mention,
+} from "@yoophi/workbench-agent-chat";
 import type { AgentChatModel } from "../model/use-agent-chat";
+
+// The conversations of a working folder are kept under this app's own localStorage keys.
+const storage = "box.md";
+type Limit = AgentChatModel["limits"][number];
+
+/** One line per plan window, e.g. "weekly 32% 사용". */
+function usageText(limit?: Limit) {
+  return (limit?.windows ?? [])
+    .filter((item) => item.usedPercent != null)
+    .map((item) => `${item.label} ${Math.round(item.usedPercent!)}% 사용`)
+    .join(" · ");
+}
 
 const statusLabels = {
   creating: "준비 중",
@@ -12,6 +31,21 @@ const statusLabels = {
   closed: "종료됨",
   lost: "연결 변경됨",
 };
+/** What the user typed, with the document that went along shown as a chip. */
+function UserText({ sent }: { sent: string }) {
+  const { text, mentions } = readMessage(sent);
+  return (
+    <p>
+      {mentions.map((item) => (
+        <span className="agent-chat-mention" key={item.id}>
+          @ {item.title}
+        </span>
+      ))}
+      {text}
+    </p>
+  );
+}
+
 export function AgentChatSheet({
   model,
   open,
@@ -19,6 +53,7 @@ export function AgentChatSheet({
   blocked,
   onHide,
   variant = "sheet",
+  document = null,
 }: {
   variant?: "sheet" | "inline";
   model: AgentChatModel;
@@ -26,6 +61,8 @@ export function AgentChatSheet({
   workspace?: string;
   blocked: boolean;
   onHide(): void;
+  /** The open document; it is attached to each message unless the user removes it. */
+  document?: Mention | null;
 }) {
   const [agentId, setAgentId] = useState("");
   const [permissionMode, setPermissionMode] = useState<"default" | "readOnly">(
@@ -47,6 +84,56 @@ export function AgentChatSheet({
       ? agent.models?.find((item) => item.id === "gpt-5.6-sol")
       : undefined;
   const draft = session ? (drafts[session.id] ?? "") : "";
+  // Removing the attachment lasts until another document is opened.
+  const [detached, setDetached] = useState<string | null>(null);
+  const mention = document && document.id !== detached ? document : null;
+  const limit = model.limits.find((item) => item.agentId === agentId);
+  const identity = [
+    limit?.account?.email,
+    limit?.account?.plan,
+    limit?.account?.organization,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const usage = session?.events
+    .filter(({ event }) => event.type === "usage")
+    .pop()?.event;
+  const context =
+    usage?.type === "usage" && usage.size
+      ? Math.round((100 * usage.used) / usage.size)
+      : null;
+  // The agent reports its own session ID when a session is created or resumed; the folder remembers the last one.
+  const created = session?.events
+    .filter(
+      ({ event }) =>
+        event.type === "lifecycle" && event.status === "sessionCreated",
+    )
+    .pop()?.event;
+  const agentSession = created?.type === "lifecycle" ? created.message : "";
+  useEffect(() => {
+    if (workspace && session && agentSession)
+      bindDocumentSession(storage, workspace, {
+        agent: session.agentId,
+        session: agentSession,
+      });
+  }, [workspace, session?.agentId, agentSession]);
+  const earlier = workspace ? documentSession(storage, workspace) : null;
+  // Only offered until the earlier conversation is open again in this run of the app.
+  const resumable =
+    earlier?.agent === agentId &&
+    !sessions.some((item) =>
+      item.events.some(
+        ({ event }) =>
+          event.type === "lifecycle" &&
+          event.status === "sessionCreated" &&
+          event.message === earlier.session,
+      ),
+    );
+  const sessionOptions = () => ({
+    agentId,
+    permissionMode,
+    modelId: modelId || defaultModel?.id,
+  });
   const canSend = Boolean(
     session &&
       session.status === "ready" &&
@@ -77,7 +164,7 @@ export function AgentChatSheet({
     if (!session || !canSend) return;
     const id = session.id,
       text = draft;
-    if (await model.send(id, text))
+    if (await model.send(id, withMentions(text, mention ? [mention] : [])))
       setDrafts((current) => ({
         ...current,
         [id]: current[id] === text ? "" : current[id],
@@ -154,27 +241,51 @@ export function AgentChatSheet({
             </select>
           </label>
         </div>
-        <Button
-          disabled={
-            !agentId ||
-            !workspace ||
-            model.busy ||
-            model.snapshot?.connection !== "connected"
-          }
-          onClick={() => {
-            void model
-              .createSession({
-                agentId,
-                permissionMode,
-                modelId: modelId || defaultModel?.id,
-              })
-              .then((id) => {
+        {(identity || usageText(limit)) && (
+          <p className="agent-chat-account" aria-label="계정과 사용량">
+            {[identity, usageText(limit)].filter(Boolean).join(" · ")}
+          </p>
+        )}
+        <div className="agent-chat-actions">
+          <Button
+            disabled={
+              !agentId ||
+              !workspace ||
+              model.busy ||
+              model.snapshot?.connection !== "connected"
+            }
+            onClick={() => {
+              void model.createSession(sessionOptions()).then((id) => {
                 if (id) setSelected(id);
               });
-          }}
-        >
-          새 세션
-        </Button>
+            }}
+          >
+            새 세션
+          </Button>
+          {resumable && (
+            <Button
+              variant="ghost"
+              disabled={
+                !workspace ||
+                model.busy ||
+                model.snapshot?.connection !== "connected"
+              }
+              onClick={() => {
+                void model
+                  .createSession({
+                    ...sessionOptions(),
+                    resumeSessionId: earlier.session,
+                    resumePolicy: "resumeIfAvailable",
+                  })
+                  .then((id) => {
+                    if (id) setSelected(id);
+                  });
+              }}
+            >
+              이전 대화 이어가기
+            </Button>
+          )}
+        </div>
       </section>
       {model.error && (
         <p className="agent-chat-error" role="alert">
@@ -247,7 +358,11 @@ export function AgentChatSheet({
                       ? "생각"
                       : "에이전트"}
                 </small>
-                <p>{message.text}</p>
+                {message.role === "user" ? (
+                  <UserText sent={message.text} />
+                ) : (
+                  <p>{message.text}</p>
+                )}
                 {message.delivery && message.delivery.kind !== "ok" && (
                   <span className="agent-chat-note">
                     {message.delivery.kind === "pending"
@@ -323,6 +438,18 @@ export function AgentChatSheet({
           void send();
         }}
       >
+        {mention && (
+          <span className="agent-chat-mention" title={`@document#${mention.id}`}>
+            <span>@ {mention.title}</span>
+            <button
+              type="button"
+              aria-label="문서 첨부 빼기"
+              onClick={() => setDetached(mention.id)}
+            >
+              ×
+            </button>
+          </span>
+        )}
         <textarea
           aria-label="채팅 메시지"
           placeholder={
@@ -358,6 +485,7 @@ export function AgentChatSheet({
         <div>
           <span>
             {session ? statusLabels[session.status] : "세션을 시작해주세요"}
+            {context !== null && ` · ctx ${context}%`}
           </span>
           {session && (
             <button

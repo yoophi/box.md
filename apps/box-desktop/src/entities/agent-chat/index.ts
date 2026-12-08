@@ -7,6 +7,7 @@ export type {
   AgentChatClient,
   AgentChatSnapshot,
   AgentDescriptor,
+  AgentUsage,
   ChatSession,
   SessionOptions,
 } from "@yoophi/workbench-agent-client";

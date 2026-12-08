@@ -4,6 +4,7 @@ import {
   type AgentChatClient,
   type AgentChatSnapshot,
   type AgentDescriptor,
+  type AgentUsage,
   type SessionOptions,
 } from "@/entities/agent-chat";
 import { documentMcpGrantApi } from "@/entities/document-mcp";
@@ -39,6 +40,7 @@ export function useAgentChat(
   ) => Boolean(client && actions.current.get(client)?.has(scope));
   const [snapshot, setSnapshot] = useState<AgentChatSnapshot | null>(null);
   const [agents, setAgents] = useState<AgentDescriptor[]>([]);
+  const [limits, setLimits] = useState<AgentUsage[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [documentsEnabled, setDocumentsEnabled] = useState(true);
@@ -114,6 +116,14 @@ export function useAgentChat(
           catalogs.current.set(workspace, result.output);
           setAgents(result.output);
         }
+        // Account and plan usage are slow to read the first time, so nothing waits on them.
+        void target
+          .getAgentUsage()
+          .then((usage) => {
+            if (usage.kind === "ok" && !cancelled && isCurrent())
+              setLimits(usage.output);
+          })
+          .catch(() => undefined);
       } catch (cause) {
         if (!cancelled && isCurrent()) setError(controller.safeMessage(cause));
       }
@@ -179,6 +189,7 @@ export function useAgentChat(
     agents: currentContext
       ? agents
       : (catalogs.current.get(workspace ?? "") ?? []),
+    limits,
     error: currentContext ? error : null,
     busy: currentContext ? busy : active(desiredClient(), generation),
     ...(generation

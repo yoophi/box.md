@@ -7,7 +7,7 @@ import { permalinkFromLink } from "@/entities/document";
 import { DocumentProperties } from "@/features/document-properties";
 import { DocumentConnections } from "@/features/document-connections";
 import { SiteBrowser, siteScrapContent, useSiteBrowser } from "@/features/site-browser";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { DocumentHistory } from "@/features/document-history";
 import { Button, CollapsibleResizablePanels, Input, type CollapsibleResizablePanelsHandle } from "@box/ui";
 import { documentName } from "@/entities/document";
@@ -43,6 +43,9 @@ export function HomePage() {
   } = workspace;
   const commentKey = document.path ? `path:${document.path}` : null;
   const blocked = Boolean(pending || showSettings);
+  // The document tools name a document by its path inside the working folder.
+  const chatDocument = useMemo(() => document.path && folder && document.path.startsWith(`${folder.path}/`)
+    ? { kind: "document", id: document.path.slice(folder.path.length + 1), title: documentName(document.path) } : null, [document.path, folder?.path]);
   const toggleChat = async () => {
     const controller = panels.current;
     if (!controller) return;
@@ -292,7 +295,7 @@ export function HomePage() {
             id: "box-agent-chat", title: "채팅 패널", keepMounted: true,
             defaultSize: "360px", minSize: "220px", maxSize: "60%",
             contentClassName: "workspace-panel-content workspace-chat",
-            content: <><DocumentChatTools model={chat} open={showChat} blocked={blocked} /><AgentChatSheet model={chat} open={showChat} variant="inline" workspace={folder?.path} blocked={blocked} onHide={() => panels.current?.collapse("right")} /></>,
+            content: <><DocumentChatTools model={chat} open={showChat} blocked={blocked} /><AgentChatSheet model={chat} open={showChat} variant="inline" workspace={folder?.path} blocked={blocked} onHide={() => panels.current?.collapse("right")} document={chatDocument} /></>,
           }}
         />
       </div>
