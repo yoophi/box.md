@@ -1,6 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@box/ui";
+import { readMessage, withMentions } from "@yoophi/workbench-agent-chat";
 import type { AgentChatModel } from "../model/use-agent-chat";
+
+/** One line per usage window the provider reported, e.g. "weekly 8%". */
+const usageText = (limit?: AgentChatModel["limits"][number]) =>
+  (limit?.windows ?? [])
+    .filter((item) => item.usedPercent != null)
+    .map((item) => `${item.label} ${Math.round(item.usedPercent!)}%`)
+    .join(" · ");
 
 const statusLabels = {
   creating: "준비 중",
@@ -16,10 +24,13 @@ export function AgentChatSheet({
   model,
   open,
   workspace,
+  document,
   blocked,
   onHide,
   variant = "sheet",
 }: {
+  /** The open document, relative to the folder; sent with a message when attached. */
+  document?: string;
   variant?: "sheet" | "inline";
   model: AgentChatModel;
   open: boolean;
@@ -34,6 +45,7 @@ export function AgentChatSheet({
   const [modelId, setModelId] = useState("");
   const [selected, setSelected] = useState<string | null>(null);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [attach, setAttach] = useState(true);
   const log = useRef<HTMLDivElement>(null);
   const follow = useRef(true);
   const sessions = model.snapshot?.sessions ?? [];
@@ -77,7 +89,13 @@ export function AgentChatSheet({
     if (!session || !canSend) return;
     const id = session.id,
       text = draft;
-    if (await model.send(id, text))
+    const sent =
+      attach && document
+        ? withMentions(text, [
+            { kind: "document", id: encodeURI(document), title: document },
+          ])
+        : text;
+    if (await model.send(id, sent))
       setDrafts((current) => ({
         ...current,
         [id]: current[id] === text ? "" : current[id],
@@ -122,6 +140,14 @@ export function AgentChatSheet({
             ))}
           </select>
         </label>
+        {(() => {
+          const limit = model.limits.find((item) => item.agentId === agentId);
+          const account = limit?.account;
+          const line = [account?.email, account?.plan, usageText(limit)]
+            .filter(Boolean)
+            .join(" · ");
+          return line ? <p className="agent-chat-usage">{line}</p> : null;
+        })()}
         <div className="agent-chat-options">
           <label>
             승인 방식
@@ -175,6 +201,33 @@ export function AgentChatSheet({
         >
           새 세션
         </Button>
+        {!sessions.length &&
+          model.previous &&
+          model.agents.some((item) => item.id === model.previous!.agent) && (
+            <Button
+              variant="outline"
+              disabled={
+                !workspace ||
+                model.busy ||
+                model.snapshot?.connection !== "connected"
+              }
+              onClick={() => {
+                const previous = model.previous!;
+                void model
+                  .createSession({
+                    agentId: previous.agent,
+                    permissionMode,
+                    resumeSessionId: previous.session,
+                    resumePolicy: "resumeIfAvailable",
+                  })
+                  .then((id) => {
+                    if (id) setSelected(id);
+                  });
+              }}
+            >
+              이전 대화 이어가기
+            </Button>
+          )}
       </section>
       {model.error && (
         <p className="agent-chat-error" role="alert">
@@ -247,7 +300,23 @@ export function AgentChatSheet({
                       ? "생각"
                       : "에이전트"}
                 </small>
-                <p>{message.text}</p>
+                {message.role === "user" ? (
+                  (() => {
+                    const { text, mentions } = readMessage(message.text);
+                    return (
+                      <>
+                        {mentions.map((item) => (
+                          <span className="agent-chat-mention" key={item.id}>
+                            @{item.title}
+                          </span>
+                        ))}
+                        <p>{text}</p>
+                      </>
+                    );
+                  })()
+                ) : (
+                  <p>{message.text}</p>
+                )}
                 {message.delivery && message.delivery.kind !== "ok" && (
                   <span className="agent-chat-note">
                     {message.delivery.kind === "pending"
@@ -316,6 +385,16 @@ export function AgentChatSheet({
           </>
         )}
       </div>
+      {document && (
+        <label className="agent-chat-attach">
+          <input
+            type="checkbox"
+            checked={attach}
+            onChange={(event) => setAttach(event.target.checked)}
+          />
+          현재 문서 첨부: <span title={document}>{document}</span>
+        </label>
+      )}
       <form
         className="agent-chat-composer"
         onSubmit={(event) => {

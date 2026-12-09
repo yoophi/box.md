@@ -7,8 +7,12 @@ import {
   type SessionOptions,
 } from "@/entities/agent-chat";
 import { documentMcpGrantApi } from "@/entities/document-mcp";
+import type { AgentUsage } from "@yoophi/workbench-client";
+import { bindDocumentSession, documentSession } from "@yoophi/workbench-agent-chat";
 import { isDesktop } from "@/shared/lib/runtime";
 import { DocumentChatSessions } from "./document-chat-sessions";
+
+const sessionStore = "box-md";
 
 export function useAgentChat(
   workspace: string | undefined,
@@ -42,6 +46,7 @@ export function useAgentChat(
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [documentsEnabled, setDocumentsEnabled] = useState(true);
+  const [limits, setLimits] = useState<AgentUsage[]>([]);
   const [, setDocumentVersion] = useState(0);
 
   useEffect(
@@ -114,6 +119,13 @@ export function useAgentChat(
           catalogs.current.set(workspace, result.output);
           setAgents(result.output);
         }
+        // Account and plan usage are slow the first time; nothing waits on them.
+        void target
+          .getAgentUsage()
+          .then((usage) => {
+            if (!cancelled && usage.kind === "ok") setLimits(usage.output);
+          })
+          .catch(() => {});
       } catch (cause) {
         if (!cancelled && isCurrent()) setError(controller.safeMessage(cause));
       }
@@ -170,6 +182,23 @@ export function useAgentChat(
     else if (outcome.kind === "fault")
       setError("요청을 처리하지 못했습니다. 세션 상태를 확인해주세요.");
   }
+  // The agent session last opened in this folder, so the conversation can continue after a restart.
+  useEffect(() => {
+    if (!workspace) return;
+    for (const session of snapshot?.sessions ?? []) {
+      const created = session.events
+        .filter(
+          ({ event }) =>
+            event.type === "lifecycle" && event.status === "sessionCreated",
+        )
+        .pop()?.event;
+      if (created?.type === "lifecycle" && created.message)
+        bindDocumentSession(sessionStore, workspace, {
+          agent: session.agentId,
+          session: created.message,
+        });
+    }
+  }, [snapshot, workspace]);
   const currentContext =
     current.current === desiredClient() &&
     currentGeneration.current === generation;
@@ -180,6 +209,8 @@ export function useAgentChat(
       ? agents
       : (catalogs.current.get(workspace ?? "") ?? []),
     error: currentContext ? error : null,
+    limits,
+    previous: workspace ? documentSession(sessionStore, workspace) : null,
     busy: currentContext ? busy : active(desiredClient(), generation),
     ...(generation
       ? {

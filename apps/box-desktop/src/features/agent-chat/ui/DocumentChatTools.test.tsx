@@ -10,6 +10,8 @@ function model(): AgentChatModel {
     agents: [],
     busy: false,
     error: null,
+    limits: [],
+    previous: null,
     reconnect: vi.fn(async () => null),
     createSession: vi.fn(async () => null),
     send: vi.fn(async () => true),

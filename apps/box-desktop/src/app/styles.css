@@ -830,6 +830,10 @@ kbd {
 .agent-chat-message.user { background:#eae8de; border-radius:6px; padding:12px; margin:4px 0; }
 .agent-chat-message.thought { color:#767c6f; }
 .agent-chat-note { font-size:11px; color:#767c6f; margin:8px 0; }
+.agent-chat-usage { font-size:11px; color:#767c6f; margin:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.agent-chat-mention { display:inline-block; max-width:100%; margin:0 4px 4px 0; padding:1px 6px; border-radius:6px; background:#e7eadf; font-size:11px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.agent-chat-attach { display:flex; gap:6px; align-items:center; margin:0 22px 6px; font-size:11px; color:#767c6f; min-width:0; }
+.agent-chat-attach span { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
 .agent-chat-log .agent-chat-error { margin:12px 0; }
 .agent-chat-permission { border:1px solid #b7a276; background:#f0ead8; border-radius:6px; padding:12px; margin:12px 0; font-size:12px; }
 .agent-chat-permission div { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }

@@ -44,6 +44,8 @@ function model(): AgentChatModel {
     agents: [{ id: "codex", label: "Codex", command: "codex-acp" }],
     busy: false,
     error: null,
+    limits: [],
+    previous: null,
     reconnect: vi.fn(async () => null),
     createSession: vi.fn(async () => null),
     send: vi.fn(async () => true),
@@ -171,4 +173,14 @@ it("blocks keyboard submission when disconnected and displays an unknown deliver
   fireEvent.submit(input.closest("form")!);
   expect(chat.send).not.toHaveBeenCalled();
   expect(screen.getByText("전송 결과 확인 필요")).toBeTruthy();
+});
+it("attaches the open document to a message and shows it as a mention", async () => {
+  const chat = model();
+  render(
+    <AgentChatSheet model={chat} open workspace="/w" document="notes/a b.md" blocked={false} onHide={vi.fn()} />,
+  );
+  fireEvent.change(screen.getByRole("textbox", { name: "채팅 메시지" }), { target: { value: "요약해줘" } });
+  fireEvent.submit(screen.getByRole("textbox", { name: "채팅 메시지" }).closest("form")!);
+  await Promise.resolve();
+  expect(chat.send).toHaveBeenCalledWith(expect.any(String), '@document#notes/a%20b.md "notes/a b.md"\n\n요약해줘');
 });

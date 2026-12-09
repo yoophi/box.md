@@ -292,7 +292,7 @@ export function HomePage() {
             id: "box-agent-chat", title: "채팅 패널", keepMounted: true,
             defaultSize: "360px", minSize: "220px", maxSize: "60%",
             contentClassName: "workspace-panel-content workspace-chat",
-            content: <><DocumentChatTools model={chat} open={showChat} blocked={blocked} /><AgentChatSheet model={chat} open={showChat} variant="inline" workspace={folder?.path} blocked={blocked} onHide={() => panels.current?.collapse("right")} /></>,
+            content: <><DocumentChatTools model={chat} open={showChat} blocked={blocked} /><AgentChatSheet model={chat} open={showChat} variant="inline" workspace={folder?.path} document={document.path && folder?.path && document.path.startsWith(`${folder.path}/`) ? document.path.slice(folder.path.length + 1) : document.path ?? undefined} blocked={blocked} onHide={() => panels.current?.collapse("right")} /></>,
           }}
         />
       </div>
