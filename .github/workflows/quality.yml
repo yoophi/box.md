@@ -23,5 +23,6 @@ jobs:
       - run: pnpm test
       - run: pnpm build
       - run: cargo fmt --all -- --check
+      - run: pnpm --filter @box/desktop prepare:server:dev
       - run: cargo gc check --workspace --all-targets --locked
       - run: cargo gc test --workspace --locked
