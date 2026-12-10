@@ -16,6 +16,7 @@ const debug =
   process.env.TAURI_ENV_DEBUG === "true" ||
   process.env.TAURI_ENV_DEBUG === "1";
 const args = [
+  "gc",
   "build",
   "--manifest-path",
   resolve(root, "vendor/agentic-workspace/Cargo.toml"),
