@@ -7,7 +7,7 @@ import type { HostInfo } from "@yoophi/workbench-client/test-host";
 
 const root = fileURLToPath(new URL("../../../../vendor/agentic-workspace/", import.meta.url));
 export function buildBrowserHost() {
-  execFileSync("cargo", ["build", "-p", "workbench-host", "--example", "http_test_host", "--features", "test-hooks"], {
+  execFileSync("cargo", ["gc", "build", "-p", "workbench-host", "--example", "http_test_host", "--features", "test-hooks"], {
     cwd: root, stdio: "inherit", env: { ...process.env, CARGO_INCREMENTAL: "0" },
   });
 }

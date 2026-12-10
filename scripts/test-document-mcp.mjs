@@ -7,7 +7,7 @@ import { join } from "node:path";
 // Capture actual HTTP outputs, then validate them with an independent JSON
 // Schema 2020-12 engine instead of the adapter's limited runtime validator.
 const directory = mkdtempSync(join(tmpdir(), "box-document-mcp-schema-"));
-execFileSync("cargo", ["test", "-p", "box-desktop", "--lib", "inbound::document_mcp", "--locked"], {
+execFileSync("cargo", ["gc", "test", "-p", "box-desktop", "--lib", "inbound::document_mcp", "--locked"], {
   stdio: "inherit",
   env: { ...process.env, BOX_MCP_SCHEMA_EVIDENCE: directory },
 });
