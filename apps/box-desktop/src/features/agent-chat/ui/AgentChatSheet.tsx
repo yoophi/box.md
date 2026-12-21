@@ -201,7 +201,10 @@ export function AgentChatSheet({
         >
           새 세션
         </Button>
-        {!sessions.length &&
+        {/* Offered while no conversation is open: at first, and again once the sessions have ended. */}
+        {!sessions.some(
+          (item) => !["closed", "failed", "lost"].includes(item.status),
+        ) &&
           model.previous &&
           model.agents.some((item) => item.id === model.previous!.agent) && (
             <Button
@@ -217,6 +220,10 @@ export function AgentChatSheet({
                   .createSession({
                     agentId: previous.agent,
                     permissionMode,
+                    // Ending a session and continuing it is how another model picks up the conversation.
+                    ...(previous.agent === agentId && {
+                      modelId: modelId || defaultModel?.id,
+                    }),
                     resumeSessionId: previous.session,
                     resumePolicy: "resumeIfAvailable",
                   })

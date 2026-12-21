@@ -34,6 +34,23 @@ it("creates Codex sessions with a supported model instead of inheriting the glob
     agentId: "claude-code", permissionMode: "default", modelId: undefined,
   });
 });
+it("offers the earlier conversation again once its session has ended, with the model now selected", () => {
+  const previous = { agent: "codex", session: "acp-1" };
+  const open = { ...model(), previous } as AgentChatModel;
+  const view = (chat: AgentChatModel) => (
+    <AgentChatSheet model={chat} open workspace="/work" blocked={false} onHide={() => {}} />
+  );
+  const { rerender } = render(view(open));
+  // a conversation is open: nothing to continue
+  expect(screen.queryByRole("button", { name: "이전 대화 이어가기" })).toBeNull();
+  const ended = { ...open, snapshot: { ...open.snapshot!, sessions: [{ ...readySession(), status: "closed" }] } } as AgentChatModel;
+  rerender(view(ended));
+  fireEvent.click(screen.getByRole("button", { name: "이전 대화 이어가기" }));
+  expect(ended.createSession).toHaveBeenLastCalledWith(
+    expect.objectContaining({ agentId: "codex", resumeSessionId: "acp-1", resumePolicy: "resumeIfAvailable" }),
+  );
+  expect(vi.mocked(ended.createSession).mock.lastCall![0]).toHaveProperty("modelId");
+});
 function model(): AgentChatModel {
   return {
     snapshot: {
