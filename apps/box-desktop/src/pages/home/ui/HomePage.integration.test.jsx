@@ -156,6 +156,8 @@ it("runs two permission-gated ACP turns through the actual HTTP/WS client while 
     "session/new",
   ]);
   const pid = Number(readFileSync(pidFile, "utf8"));
+  // the open document goes along with each message by default; this test sends the bare prompts
+  fireEvent.click(view.getByRole("checkbox", { name: /현재 문서 첨부/ }));
   for (const text of ["첫 질문", "두 번째 질문"]) {
     fireEvent.change(composer, { target: { value: text } });
     fireEvent.click(view.getByRole("button", { name: "보내기" }));
